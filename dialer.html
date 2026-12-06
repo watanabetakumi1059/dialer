@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ダイヤラー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 40px;
+        }
+        #display {
+            width: 90%;
+            height: 100px;
+            font-size: 2.8rem;
+            text-align: center;
+            background: transparent;
+            color: #fff;
+            border: none;
+            outline: none;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            gap: 12px 20px;
+            margin-bottom: 20px;
+        }
+        .key {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #333;
+            color: #fff;
+            border: none;
+            font-size: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: opacity 0.1s;
+        }
+        .key:active {
+            opacity: 0.6;
+            background: #666;
+        }
+        .key .sub {
+            font-size: 0.65rem;
+            color: #aaa;
+            margin-top: 2px;
+            letter-spacing: 1px;
+        }
+        .actions {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .call-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #34c759;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .call-btn:active {
+            opacity: 0.7;
+        }
+        .call-btn svg {
+            width: 36px;
+            height: 36px;
+            fill: #fff;
+        }
+        .delete-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .delete-btn:active {
+            opacity: 0.5;
+        }
+        .hidden {
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body>
+    <input type="text" id="display" readonly placeholder="">
+
+    <div class="keypad">
+        <button class="key" data-num="1">1<span class="sub">　</span></button>
+        <button class="key" data-num="2">2<span class="sub">ABC</span></button>
+        <button class="key" data-num="3">3<span class="sub">DEF</span></button>
+        <button class="key" data-num="4">4<span class="sub">GHI</span></button>
+        <button class="key" data-num="5">5<span class="sub">JKL</span></button>
+        <button class="key" data-num="6">6<span class="sub">MNO</span></button>
+        <button class="key" data-num="7">7<span class="sub">PQRS</span></button>
+        <button class="key" data-num="8">8<span class="sub">TUV</span></button>
+        <button class="key" data-num="9">9<span class="sub">WXYZ</span></button>
+        <button class="key" data-num="*">*<span class="sub">　</span></button>
+        <button class="key" data-num="0">0<span class="sub">+</span></button>
+        <button class="key" data-num="#">#<span class="sub">　</span></button>
+    </div>
+
+    <div class="actions">
+        <div style="width:50px;"></div>
+        <a id="callLink" href="tel:" class="call-btn">
+            <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+        </a>
+        <button class="delete-btn" id="deleteBtn">⌫</button>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        const callLink = document.getElementById('callLink');
+        const deleteBtn = document.getElementById('deleteBtn');
+        let number = '';
+
+        document.querySelectorAll('.key').forEach(key => {
+            key.addEventListener('click', () => {
+                const num = key.getAttribute('data-num');
+                if (num === '0' && number.length > 0 && number.startsWith('+')) {
+                    // long press handling omitted for simplicity; just append 0
+                    number += '0';
+                } else {
+                    number += num;
+                }
+                updateDisplay();
+            });
+        });
+
+        // 長押しで0に+を追加
+        const zeroKey = document.querySelector('[data-num="0"]');
+        let pressTimer;
+        zeroKey.addEventListener('touchstart', (e) => {
+            pressTimer = setTimeout(() => {
+                if (number === '') {
+                    number = '+';
+                } else {
+                    number += '+';
+                }
+                updateDisplay();
+            }, 500);
+        });
+        zeroKey.addEventListener('touchend', () => {
+            clearTimeout(pressTimer);
+        });
+        zeroKey.addEventListener('touchcancel', () => {
+            clearTimeout(pressTimer);
+        });
+
+        deleteBtn.addEventListener('click', () => {
+            number = number.slice(0, -1);
+            updateDisplay();
+        });
+
+        deleteBtn.addEventListener('touchstart', () => {
+            pressTimer = setTimeout(() => {
+                number = '';
+                updateDisplay();
+            }, 600);
+        });
+        deleteBtn.addEventListener('touchend', () => {
+            clearTimeout(pressTimer);
+        });
+        deleteBtn.addEventListener('touchcancel', () => {
+            clearTimeout(pressTimer);
+        });
+
+        function updateDisplay() {
+            display.value = number;
+            callLink.href = 'tel:' + number;
+            if (number.length === 0) {
+                deleteBtn.style.visibility = 'hidden';
+            } else {
+                deleteBtn.style.visibility = 'visible';
+            }
+        }
+
+        updateDisplay();
+    </script>
+</body>
+</html>
